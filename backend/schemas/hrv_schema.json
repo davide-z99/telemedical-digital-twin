@@ -1,0 +1,93 @@
+{
+  "schema_name": "hrv_aggregated_v1",
+  "description": "Contracts for HRV data aggregated by the Edge Gateway. Clinical ranges based on Task Force ESC/NASPE 1996.",
+  "strict": true,
+  "coerce": true,
+  "columns": {
+    "operator_id": {
+      "type": "str",
+      "nullable": false,
+      "checks": {
+        "str_matches": "^operator_[a-zA-Z0-9_]+$"
+      }
+    },
+    "timestamp_ms": {
+      "type": "int",
+      "nullable": false,
+      "checks": {
+        "greater_than": 0
+      }
+    },
+    "rmssd_ms": {
+      "type": "float",
+      "nullable": false,
+      "checks": {
+        "in_range": {"min_val": 1.0, "max_val": 500.0}
+      }
+    },
+    "sdnn_ms": {
+      "type": "float",
+      "nullable": false,
+      "checks": {
+        "in_range": {"min_val": 1.0, "max_val": 400.0}
+      }
+    },
+    "mean_hr_bpm": {
+      "type": "float",
+      "nullable": false,
+      "checks": {
+        "in_range": {"min_val": 30.0, "max_val": 220.0}
+      }
+    },
+    "mean_rr_ms": {
+      "type": "float",
+      "nullable": false,
+      "checks": {
+        "in_range": {"min_val": 273.0, "max_val": 2000.0}
+      }
+    },
+    "mean_spo2_percentage": {
+      "type": "float",
+      "nullable": true,
+      "checks": {
+        "in_range": {"min_val": 85.0, "max_val": 100.0}
+      }
+    },
+    "lf_hf_ratio": {
+      "type": "float",
+      "nullable": true,
+      "checks": {
+        "in_range": {"min_val": 0.0, "max_val": 20.0}
+      }
+    },
+    "lf_power": {
+      "type": "float",
+      "nullable": true,
+      "checks": { 
+        "in_range": {"min_val": 0.0, "max_val": 100.0}
+      }
+    },
+    "hf_power": {
+      "type": "float",
+      "nullable": true,
+      "checks": {
+        "in_range": {"min_val": 0.0, "max_val": 100.0}
+      }
+    },
+    "lf_hf_is_estimated": {
+      "type": "bool",
+      "nullable": false
+    },
+    "window_beats": {
+      "type": "int",
+      "nullable": false,
+      "checks": {
+        "in_range": {"min_val": 5, "max_val": 100}
+      }
+    },
+    "source": {
+      "type": "str",
+      "nullable": false
+    }
+  }
+}

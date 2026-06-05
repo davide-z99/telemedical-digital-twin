@@ -1,0 +1,17 @@
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB
+    type: influxdb
+    uid: influxdb
+    access: proxy
+    url: http://influxdb_healthcare:8086
+    jsonData:
+      version: Flux
+      organization: healthcare_org
+      defaultBucket: operators_data
+      tlsSkipVerify: true
+    secureJsonData:
+      token: 5tnpW51Ey8CVqAogUu_KdAUlwvsSFoxTPfN-ZMafKKIaVOo2xfqaCkGyimRx2rPV3SR10pvoV1pn6BEPMJhB0A==
+    isDefault: true
+    editable: false

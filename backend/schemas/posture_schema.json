@@ -1,0 +1,54 @@
+{
+  "schema_name": "posture_aggregated_v1",
+  "description": "Contract for postural data aggregated by the Edge Gateway.",
+  "strict": true,
+  "coerce": true,
+  "columns": {
+    "operator_id": {
+      "type": "str",
+      "nullable": false,
+      "checks": {
+        "str_matches": "^operator_[a-zA-Z0-9_]+$"
+      }
+    },
+    "timestamp_ms": {
+      "type": "int",
+      "nullable": false,
+      "checks": {
+        "greater_than": 0
+      }
+    },
+    "trunk_inclination_deg": {
+      "type": "float",
+      "nullable": false,
+      "checks": {
+        "in_range": {"min_val": 0.0, "max_val": 90.0}
+      }
+    },
+    "activity_level": {
+      "type": "float",
+      "nullable": false,
+      "checks": {
+        "in_range": {"min_val": 0.0, "max_val": 1.0}
+      }
+    },
+    "postural_load_score": {
+      "type": "float",
+      "nullable": false,
+      "checks": {
+        "in_range": {"min_val": 0.0, "max_val": 100.0}
+      }
+    },
+    "mean_magnitude_mg": {
+      "type": "float",
+      "nullable": false,
+      "checks": {
+        "in_range": {"min_val": 500.0, "max_val": 8000.0}
+      }
+    },
+    "source": {
+      "type": "str",
+      "nullable": false
+    }
+  }
+}

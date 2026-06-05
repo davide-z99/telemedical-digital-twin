@@ -1,0 +1,9 @@
+fastapi==0.116.1
+uvicorn==0.35.0
+paho-mqtt==2.1.0
+influxdb-client==1.49.0
+websockets==15.0.1
+python-dotenv==1.0.1
+numpy==1.26.4
+pandas==2.3.1
+pandera==0.25.0

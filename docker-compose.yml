@@ -1,0 +1,105 @@
+services:
+
+  # BROKER MQTT
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: mosquitto_healthcare
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+    ports:
+      - "1884:1883" # MQTT
+    networks:
+      - healthcare_net
+  
+  # FOG SENSORS
+  fog_sensors:
+    build: ./fog_sensors
+    container_name: fog_sensors
+    depends_on:
+      - mosquitto
+    environment:
+      - MQTT_BROKER=mosquitto_healthcare
+      - MQTT_PORT=1883
+      - OPERATOR_ID=operator_001
+      - PUBLISH_INTERVAL_SEC=5 # Publish every 5 seconds
+    networks:
+      - healthcare_net
+    restart: on-failure
+
+  # EDGE GATEWAY
+  edge_gateway:
+    build: ./edge_gateway
+    depends_on:
+      - mosquitto
+    environment:
+      - MQTT_BROKER=mosquitto_healthcare
+      - MQTT_PORT=1883
+      - AGGREGATION_WINDOW_SEC=10 # Aggregate data every 10 seconds
+      - RMSSD_WINDOW_BEATS=20 # No of RR intervals for RMSSD calculation
+    networks:
+      - healthcare_net
+    restart: on-failure
+
+  # DATABASE TIME-SERIES
+  influxdb:
+    image: influxdb:2.7
+    container_name: influxdb_healthcare
+    ports:
+      - "8087:8086"
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUX_USER}
+      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUX_PASSWORD}
+      - DOCKER_INFLUXDB_INIT_ORG=${INFLUX_ORG}
+      - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUX_BUCKET}
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=5tnpW51Ey8CVqAogUu_KdAUlwvsSFoxTPfN-ZMafKKIaVOo2xfqaCkGyimRx2rPV3SR10pvoV1pn6BEPMJhB0A==
+    networks:
+      - healthcare_net
+
+  # BACKEND FASTAPI + DIGITAL TWIN
+  backend:
+    build: ./backend
+    container_name: backend_healthcare
+    depends_on:
+      - mosquitto
+      - influxdb
+    ports:
+      - "8005:8000"
+    environment:
+      - MQTT_BROKER=mosquitto_healthcare
+      - MQTT_PORT=1883
+      - INFLUX_URL=http://influxdb_healthcare:8086
+      - INFLUX_TOKEN=${INFLUX_TOKEN}
+      - INFLUX_ORG=${INFLUX_ORG}
+      - INFLUX_BUCKET=${INFLUX_BUCKET}
+      - OPERATOR_ID=operator_001
+    networks:
+      - healthcare_net
+    restart: on-failure
+
+  # FRONTEND DASHBOARD
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana_healthcare
+    ports:
+      - "3005:3000"
+    depends_on:
+      - influxdb
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=MySecretPassword123!
+    networks:
+      - healthcare_net
+
+volumes:
+  influxdb_data:
+  grafana_data:
+
+networks:
+  healthcare_net:
+    driver: bridge

@@ -1,0 +1,278 @@
+{
+  "__inputs": [],
+  "__requires": [],
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+
+    {
+      "id": 1,
+      "title": "Composite Score",
+      "description": "Composite score 0-100: it combines fatigue (45%), HRV stress (35%), postural load (20%)",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100,
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green",  "value": null },
+              { "color": "yellow", "value": 60 },
+              { "color": "orange", "value": 70 },
+              { "color": "red",    "value": 82 }
+            ]
+          },
+          "mappings": []
+        }
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "orientation": "auto",
+        "showThresholdLabels": true,
+        "showThresholdMarkers": true
+      },
+      "targets": [{
+        "refId": "A",
+        "query": "from(bucket: v.defaultBucket)\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"twin_state\" and r._field == \"composite_score\")\n  |> last()"
+      }],
+      "datasource": { "type": "influxdb", "uid": "influxdb" }
+    },
+
+    {
+      "id": 2,
+      "title": "Alert Level",
+      "description": "Current alert level: none / warning / critical",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 6, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": {
+              "none":     { "text": "OK",       "color": "green"  },
+              "warning":  { "text": "WARNING",  "color": "yellow" },
+              "critical": { "text": "CRITICAL", "color": "red"    }
+            }}
+          ],
+          "thresholds": { "mode": "absolute", "steps": [] }
+        }
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "targets": [{
+        "refId": "A",
+        "query": "from(bucket: v.defaultBucket)\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"twin_state\" and r._field == \"alert_active\")\n  |> last()\n  |> map(fn: (r) => ({r with _value: if r.alert_level == \"critical\" then \"critical\" else if r.alert_level == \"warning\" then \"warning\" else \"none\"}))"
+      }],
+      "datasource": { "type": "influxdb", "uid": "influxdb" }
+    },
+
+    {
+      "id": 3,
+      "title": "Active Session",
+      "description": "Minutes elapsed since the beginning of the working session.",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 6, "y": 4 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "min",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green",  "value": null },
+              { "color": "yellow", "value": 240 },
+              { "color": "red",    "value": 480 }
+            ]
+          }
+        }
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [{
+        "refId": "A",
+        "query": "from(bucket: v.defaultBucket)\n  |> range(start: -5m)\n  |> filter(fn: (r) => r._measurement == \"twin_state\" and r._field == \"session_minutes\")\n  |> last()"
+      }],
+      "datasource": { "type": "influxdb", "uid": "influxdb" }
+    },
+
+    {
+      "id": 4,
+      "title": "Fatigue Score",
+      "description": "Fatigue progression over time. Borbély-inspired model with tau_recovery=30min, tau_accumulation=10min.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100,
+          "unit": "percent",
+          "custom": { "lineWidth": 2, "fillOpacity": 15 },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green",  "value": null },
+              { "color": "yellow", "value": 60 },
+              { "color": "red",    "value": 80 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        }
+      },
+      "options": {
+        "tooltip": { "mode": "single" },
+        "legend":  { "displayMode": "list", "placement": "bottom" }
+      },
+      "targets": [{
+        "refId": "A",
+        "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"twin_state\" and r._field == \"fatigue_score\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+      }],
+      "datasource": { "type": "influxdb", "uid": "influxdb" }
+    },
+
+    {
+      "id": 5,
+      "title": "Stress Index (from HRV)",
+      "description": "Stress index 0-1 derived from RMSSD. 0=no stress, 1=maximum stress.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 1,
+          "unit": "percentunit",
+          "custom": { "lineWidth": 2, "fillOpacity": 15 },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green",  "value": null },
+              { "color": "yellow", "value": 0.70 },
+              { "color": "red",    "value": 0.85 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        }
+      },
+      "targets": [{
+        "refId": "A",
+        "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"twin_state\" and r._field == \"stress_index\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+      }],
+      "datasource": { "type": "influxdb", "uid": "influxdb" }
+    },
+
+    {
+      "id": 6,
+      "title": "RMSSD",
+      "description": "Root Mean Square of Successive Differences. >50ms = good HRV. <20ms = elevated stress/fatigue.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 16 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": { "lineWidth": 2 },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red",    "value": null },
+              { "color": "yellow", "value": 20 },
+              { "color": "green",  "value": 50 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        }
+      },
+      "targets": [{
+        "refId": "A",
+        "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"hrv_metrics\" and r._field == \"rmssd_ms\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+      }],
+      "datasource": { "type": "influxdb", "uid": "influxdb" }
+    },
+
+    {
+      "id": 7,
+      "title": "Heart Rate",
+      "description": "Mean heart rate per aggregation window.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 16 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bpm",
+          "custom": { "lineWidth": 2 },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green",  "value": null },
+              { "color": "yellow", "value": 100 },
+              { "color": "red",    "value": 130 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        }
+      },
+      "targets": [{
+        "refId": "A",
+        "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"hrv_metrics\" and r._field == \"mean_hr_bpm\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+      }],
+      "datasource": { "type": "influxdb", "uid": "influxdb" }
+    },
+
+    {
+      "id": 8,
+      "title": "Postural Load",
+      "description": "Postural score 0-100. It combines trunk inclination angle and activity level.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 16 },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100,
+          "unit": "percent",
+          "custom": { "lineWidth": 2 },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green",  "value": null },
+              { "color": "yellow", "value": 60 },
+              { "color": "red",    "value": 80 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        }
+      },
+      "targets": [{
+        "refId": "A",
+        "query": "from(bucket: v.defaultBucket)\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"posture_metrics\" and r._field == \"postural_load_score\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+      }],
+      "datasource": { "type": "influxdb", "uid": "influxdb" }
+    }
+
+  ],
+
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "tags": ["iot", "healthcare", "digital-twin", "hrv"],
+  "templating": {
+    "list": [
+      {
+        "name": "operator_id",
+        "type": "constant",
+        "current": { "value": "operator_001" },
+        "hide": 0,
+        "label": "Operator"
+      }
+    ]
+  },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Medical Device Digital Twin — Operator State",
+  "uid": "operator-twin-v1",
+  "version": 1
+}
